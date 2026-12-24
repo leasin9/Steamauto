@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>设备授权 · Steamauto</title>
+<body style="background:#101114;color:#e8eaed;font:16px/1.7 system-ui;margin:12vh auto;padding:24px;max-width:440px">
+<h2>Steamauto · 设备授权</h2>
+<p id="status">正在授权此浏览器…</p>
+<noscript>请在支持 JavaScript 的浏览器中打开完整的授权链接。</noscript>
+<script>
+async function authorize() {
+  const token = location.hash.slice(1);
+  history.replaceState(null, "", "/authorize");
+  const status = document.getElementById("status");
+  try {
+    const response = await fetch("/authorize", {
+      method: "POST",
+      headers: { "X-Steamauto-Authorize": "1" },
+      body: token,
+    });
+    if (response.ok) {
+      location.replace("/");
+    } else if (response.status === 403) {
+      status.textContent = "链接不完整、已使用或已过期。请在服务器上重新生成授权链接。";
+    } else {
+      status.textContent = "服务器无法保存授权。请检查服务日志后重新打开原链接。";
+    }
+  } catch {
+    status.textContent = "授权请求中断。请检查网络后重新打开链接。";
+  }
+}
+authorize();
+</script>
+</body>
+</html>

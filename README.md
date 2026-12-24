@@ -1,165 +1,141 @@
-# Steamauto
+# Steamauto (Go 重构版 · Steam + 悠悠有品)
 
-![Steamauto](https://socialify.git.ci/Steamauto/Steamauto/image?description=1&language=1&name=1&owner=1&theme=Light)
+专为云服务器部署重构的纯 Go 单二进制版本，**零外部依赖、内置 HTTPS Web 控制台、一次性链接授权设备**，默认聚焦 **Steam + 悠悠有品 (UU)**，所有登录与配置均可直接在 Web 控制台完成。
 
-<div align="center">
-      <a href="http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=TMyvQMePF7GeJxz27fLzKHuhC2iAN6Bj&authKey=VAgXngXUeaHBfGwY2uNzE%2F8C7S5FN6HsRJDm8LREGeLObTRLSHoYsWxLHPcI9Llz&noverify=0&group_code=425721057" alt="QQ Group">
-        <img src="https://img.shields.io/badge/%E5%AE%98%E6%96%B9QQ%E7%BE%A4-425721057-brightgreen?logo=TencentQQ&link=http%3A%2F%2Fqm.qq.com%2Fcgi-bin%2Fqm%2Fqr%3F_wv%3D1027%26k%3DTMyvQMePF7GeJxz27fLzKHuhC2iAN6Bj%26authKey%3DVAgXngXUeaHBfGwY2uNzE%252F8C7S5FN6HsRJDm8LREGeLObTRLSHoYsWxLHPcI9Llz%26noverify%3D0%26group_code%3D425721057" /></a>
-      <a href="https://www.bilibili.com/video/BV1ph4y1y7mz/" alt="Video tutorial">
-        <img src="https://img.shields.io/badge/%E8%A7%86%E9%A2%91%E6%95%99%E7%A8%8B-%E7%82%B9%E5%87%BB%E8%A7%82%E7%9C%8B-brightgreen?logo=bilibili" /></a>
-      <a href="https://github.com/Steamauto/Steamauto/stargazers" alt="GitHub Repo stars">
-        <img src="https://img.shields.io/github/stars/Steamauto/Steamauto?logo=github" /></a>
-      <a href="https://github.com/Steamauto/Steamauto/forks" alt="GitHub forks">
-        <img src="https://img.shields.io/github/forks/Steamauto/Steamauto?logo=github" /></a>
-</div>
+## 核心特性
 
-> 开源的 Steam 自动收发货解决方案
-> 免费使用、安全稳定
+1. **单二进制部署**：100% Go 标准库实现（无 CGO、无 Python 运行时），内置前端静态资源，支持直接交叉编译到 Linux 云服务器（amd64 / arm64）。
+2. **默认 Steam + 悠悠有品**：
+   - Steam Protobuf 协议登录、JWT 令牌缓存、`refresh_token` 自动续期、Steam Guard 2FA 与移动确认 (`mobileconf`) 自动处理。
+   - 悠悠有品手机号短信登录（自动兼容验证码 & 上行短信）与 Token 登录。
+   - **默认启用**：悠悠有品自动发货 (`uu_auto_accept`) + 悠悠饰品看板只读同步 (`monitor_sync`)。
+   - **可选启用**：悠悠自动上架出租（含定时改价、自动 0CD）、悠悠自动上架出售、Steam 自动接受礼物报价、多渠道消息通知（飞书 / 钉钉 / Telegram / Server酱 / Bark / Webhook）。
+3. **HTTPS 与设备授权**：
+   - 启动时自动检测云服务器公网 IP（也可通过 `--public-ip` 指定），自动生成包含该公网 IP SAN 的自签名 HTTPS 证书（也支持 `--tls-cert` / `--tls-key` 指定自定义证书）。
+   - 控制台、静态资源和 API 默认拒绝访问。只有授权链接的打开和兑换入口对外开放。
+   - 仅服务器上的 `./steamauto auth-link` 命令可生成一次性链接。启动、重启和 Web 控制台都不会生成链接。授权只对打开链接的浏览器生效，共用 IP 的其他设备仍需单独授权。
+4. **纯 Web 控制台登录与配置**：无需手动编辑配置文件或命令行交互，启动后打开控制台即可完成 Steam 登录、悠悠有品登录、所有任务配置、查看实时日志与饰品看板。
 
-**使用前请仔细阅读本文档！**
+## 换电脑开始开发
 
-**请勿违反开源协议，包括但不限于闭源倒卖此程序或修改后不进行开源等。**
-**[欢迎加入Steamauto 官方QQ群:425721057](http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=TMyvQMePF7GeJxz27fLzKHuhC2iAN6Bj&authKey=VAgXngXUeaHBfGwY2uNzE%2F8C7S5FN6HsRJDm8LREGeLObTRLSHoYsWxLHPcI9Llz&noverify=0&group_code=425721057)**
-**网络不好的可以加QQ群在群文件内下载最新构建**
-
-## 它能做什么？
-
-| 平台 | 支持功能 | 主要配置 |
-| --- | --- | --- |
-| [网易BUFF](https://buff.163.com) | 自动处理发货类报价、自动发起 CS2 卖家报价 | `buff_auto_accept_offer` |
-| [悠悠有品](https://www.youpin898.com/) | 自动发货、租赁自动上架、出售自动上架、自动改价 | `uu_auto_accept_offer`、`uu_auto_lease_item`、`uu_auto_sell_item` |
-| [ECOSteam](https://www.ecosteam.cn/) | 自动发货、与 BUFF / 悠悠有品同步出售上架、与悠悠有品同步租赁上架 | `ecosteam` |
-| [C5Game](https://www.c5game.com/) | 自动发货 | `c5_auto_accept_offer` |
-| Steam | 本地加速、自动接受礼物报价（无需支出任何 Steam 库存物品的报价） | `steam_local_accelerate`、`steam_auto_accept_offer` |
-| 通知 | 统一推送登录、发货、失败、报告等通知 | `notify_service` |
-
-## 如何使用?
-
-### 使用 Release 版本
-
-0. ~~给予本仓库一个 star（手动狗头）~~
-1. 前往 [GitHub Releases](https://github.com/Steamauto/Steamauto/releases/latest) 下载适合自己系统的 Steamauto。
-2. 运行一次程序，程序会自动生成 `config/config.json5` 和 `config/steam_account_info.json5`。
-3. 编辑 `config/config.json5`，启用需要的插件和平台功能。
-4. 编辑 `config/steam_account_info.json5`，填写 Steam 登录信息和令牌参数（获取方式见附录）。
-5. 再次运行程序，并根据提示完成 BUFF / 悠悠有品等平台登录。
-
-### 使用源码运行
-
-1. 安装 Python 依赖：
+安装 Git、Go 1.27.5（见 `go.mod`）和 Make。以下命令适用于 macOS 或 Linux，Windows 可在 WSL 中运行。先配置有仓库访问权限的 GitHub SSH 密钥。
 
 ```bash
-pip install -r requirements.txt
+git clone git@github.com:leasin9/Steamauto.git
+cd Steamauto
+go test ./...
+make dev
 ```
 
-2. 首次运行程序，生成配置文件：
+打开第二个终端，在同一个仓库目录执行 `make dev-link`，使用输出的一次性链接打开控制台。开发服务只监听 `127.0.0.1:8443`，初次访问会使用本机自签名证书。按 Ctrl+C 停止开发服务。
+
+前端位于 `internal/web/static/`，由 Go 嵌入，无需安装 Node。修改后重启 `make dev`。本机开发数据保存在 `data/dev/`，新克隆默认不含任何账号。测试和编译无需登录。调试时避免与生产服务同时对相同账号执行交易任务。
+
+### 多台电脑同步源码
+
+每次开始开发前先执行 `git pull --ff-only`。日常开发只需要 Git 和 Go，以下发布步骤还需要 Python 3.9+、Gitleaks 8.30+ 和 SSH。macOS 可用 `brew install gitleaks`。仅在要执行同步的电脑上配置，使用自己的 GitHub noreply 邮箱和服务器 SSH 别名。
 
 ```bash
-python Steamauto.py
+git config --local user.name "你的 GitHub 用户名"
+git config --local user.email "你的 GitHub 隐私邮箱"
+git config --local steamauto.ssh "你的服务器SSH别名"
 ```
 
-3. 按 Release 版本的第 3-5 步填写配置并重新运行。
+确认 SSH 别名可免交互登录，远端账号可写 `/srv/steamauto-source`。不要把私钥、登录状态或生产数据复制进源码目录。
 
-### 平台配置速查
-
-| 平台 | 配置详情 |
-| --- | --- |
-| 网易BUFF | 在 `config.json5` 中启用 BUFF 相关插件后，根据程序提示登录。`buff_auto_accept_offer` 只处理 BUFF 标记为发货的 `type=3/6/8` 报价，也会自动发起 CS2 卖家报价；发起报价时会将加密后的 Steam Cookie 提交给 BUFF。购买、求购收货等非发货报价不会由该插件处理。 |
-| 悠悠有品 | 在 `config.json5` 中启用悠悠有品相关插件后，根据程序提示获取 token。自动发货可配置 `uu_auto_accept_offer`。 |
-| ECOSteam | 在 `config.json5` 中配置 `ecosteam.partnerId`，并在 `config` 文件夹下创建 `rsakey.txt` 填入 RSA 私钥。 |
-| C5Game | 申请 API Key 后，在 `config.json5` 中配置 `c5_auto_accept_offer.app_key`。 |
-
-### `notify_service` 相关配置项说明
-
-`notify_service` 是当前统一通知配置，不只限于 BUFF 插件。通知器使用 [Apprise](https://github.com/caronc/apprise) 格式，支持 Telegram、钉钉、飞书、WxPusher、Server 酱等。
-
-| 配置项 | 描述 |
-| --- | --- |
-| `notifiers` | 通知服务器列表，填写 Apprise 格式地址；为空则不发送通知。 |
-| `custom_title` | 自定义通知标题，为空则使用默认标题。 |
-| `include_steam_info` | 是否在通知中包含 Steam 账号信息。 |
-| `blacklist_words` | 通知屏蔽词；通知内容包含这些词时不会发送。 |
-
-## 安全与排障
-
-- 不要公开 `config/steam_account_info.json5`、`config/buff_cookies_*`、`config/uu_token_*`、`config/rsakey.txt`。
-- 不要把包含账号、密码、token、cookie、私钥的配置截图或日志发送到公开 issue。
-- 日志文件位于 `logs/`。遇到问题时请先查看最新日志；提交 issue 或在群内求助前，请删除敏感信息。
-- `config/config.json5` 是 JSON5 文件，支持注释；部分编辑器把注释标成语法错误不代表程序无法读取。
-
-## FAQ
-
-##### 账号安全问题?
-
-Steamauto的所有源代码均开放在GitHub，可供所有人自行查看代码安全性
-在用户的电脑不被恶意软件入侵的情况下，账号不可能泄露
-请注意妥善保管本地配置、cookie、token、私钥和日志，不要将这些敏感信息公开给他人
-
-##### SDA报错 `未将对象引用设置到对象的实例`?
-
-![报错如图](https://github.com/Steamauto/Steamauto/assets/51043917/b1282372-11f6-4649-be5f-7bc52faf4c16)
-请先移除手机令牌再使用SDA
-
-##### 为什么我打开配置文件后，编辑器提示该文件有语法错误？
-
-本程序使用的配置文件类型为json5，因此在不受支持编辑器中会提示语法错误，但实际上并不影响程序的运行
-
-##### 能否处理卖家发起报价的情况？
-
-支持。启用 `buff_auto_accept_offer` 后，程序会自动发起并处理 CS2 卖家发货报价。该过程会将加密后的 Steam Cookie 提交给 BUFF。
-
-##### 如何获取悠悠有品token?
-
-在最新版本中直接运行程序，若token无效程序会自动引导你获取有效的token
-
-##### 是否支持多开？
-
-支持。但是需要复制多份程序，分别在不同的文件夹内运行
-
-##### 可否关闭Buff自动发货？
-
-将 `config/config.json5` 中 `buff_auto_accept_offer.enable` 设置为 `false` 即可
-
-##### 使用 `proxies`配置运行源码时出现代理错误但本地代理没问题
-
-该错误在特定 `urllib`下会出现，安装特定版本可以解决
-
-```
-pip install urllib3==1.25.11
+```bash
+git status
+git add -p
+# 新增文件请逐个 git add
+git diff --cached
+git commit -m "说明改动"
+make sync-check
+make sync
 ```
 
-`steampy/client.py` 44-48行注释掉的代码解除注释后若出现报错则说明是此问题
+- `make sync-check` 拉取远端基准，检查待推送提交和干净副本，运行 Go 测试及构建。扫描无法替代人工检查。
+- `make sync` 重复检查，快进推送 master 到 GitHub，再通过 SSH 传输同一提交的独立 Git 工作副本，校验 SHA-256 后切换 `/srv/steamauto-source/current`。也可以用 `STEAMAUTO_SSH` 指定 SSH 目标。
+- 服务器仅接收源码及其 Git 历史，不需要安装 Git。旧副本保留在 `releases/<提交号>`。同步不会重启服务或改动生产数据。若 GitHub 成功而服务器传输失败，排除故障后可重跑 `make sync`。
+- 推送被拒时先检查远端变化。不要强推，也不要使用 `git push --all` 发布本地备份分支。若扫描发现敏感信息，需从未发布的提交历史中清除后再同步。
 
-## 附录
+## 快速编译与部署
 
-### 获取 Steam 账户信息
+### 1. 编译 Linux 二进制（在本地或服务器）
 
-关于 `steam_account_info.json5` 相关参数的获取教程都在下面，请自行参阅：
+```bash
+# 编译 Linux x86_64 静态二进制
+make build-linux
 
-推荐使用[ Watt Toolkit ](https://steampp.net/)获取Steam令牌参数 操作简便
+# 或编译 Linux ARM64
+make build-linux-arm64
+```
 
-[已Root安卓手机获取新版Steam手机令牌教程](https://github.com/BeyondDimension/SteamTools/issues/2598)
+将 `dist/steamauto-linux-amd64` 上传到云服务器（例如 `/opt/steamauto/steamauto`）并赋予执行权限：
 
-### 如何注册 ECOSteam 开放平台 - 节选自[ECOSteam官方文档](https://docs.qq.com/aio/DRnR2U05aeG5MT0RS?p=tOOCPKrP8CUmptM7fhIq7p)
+```bash
+chmod +x /opt/steamauto/steamauto
+```
 
-1. 申请接入流程
-   1. 注册并登录ECO App：
-   2. 进入【我的】，点击右上角设置；
-   3. 点击【账号与安全】进入；
-   4. 点击【开放能力申请】进入介绍页面；
-   5. 点击申请入驻；
-   6. 填写申请资料并提交，回调地址和回调开关配置审核通过后可修改；  // 备注: 此处如需上传身份证正反面照片, 可随意上传图片, 不会进行审核
-   7. 等待审核；  // 备注: 实际上是自动审核, 申请后立刻可用
-2. 审核通过后流程
-   1. 审核通过的用户，可回到页面点击【查看身份ID】；
-   2. 输入 RSA 公钥后，获取身份 ID；  // 备注: RSA 私钥在插件运行后需要填写进 `config/rsakey.txt`，请自行生成 RSA 密钥对，建议使用 2048 位或 4096 位密钥。如果你不会生成且不想学习，可以使用在线生成工具生成，例如 [https://rsagen.pages.dev/](https://rsagen.pages.dev/)（若使用此网站，请设置强度为 2048 或 4096，并自行确保浏览器环境安全）
-      ~~只使用**不带换行格式**的密钥内容部分。~~ ECOSteam已经支持完整格式的密钥内容部分
-   3. 如开启回调通知，则需配置回调地址和获取ECO的回调公钥；
+### 2. 防火墙放行端口
 
-## 鸣谢
+在云服务器安全组 / 防火墙放行 `8443/tcp`（或你通过 `--listen` 指定的端口）。
 
-感谢 [**@lupohan44**](https://github.com/lupohan44) 为本项目提交的大量代码！
+### 3. 启动服务
 
-感谢 devgod, 14m0k(QQ群用户) 为本项目开发提供的帮助！
+```bash
+cd /opt/steamauto
+./steamauto --listen :8443 --data-dir ./data
+```
 
-感谢 [1Password](https://1password.com/) 为开源项目提供免费的 [1Password](https://1password.com/) 团队账户的授权
+启动后终端会打印控制台地址和生成授权链接的命令。未授权的浏览器直接访问控制台会收到 `403`。
+
+### 4. 在服务器上为每台设备生成链接
+
+保持服务运行，在服务器的另一个终端中使用相同的数据目录。
+
+```bash
+cd /opt/steamauto
+./steamauto auth-link --data-dir ./data --note "我的手机"
+```
+
+用目标设备常用的浏览器打开完整链接（包括 `#` 后的内容）。浏览器会自动保存授权并跳转到控制台。以后直接打开控制台首页即可。请妥善保管未使用的链接，避免在其他浏览器中预先打开。
+
+- 每条链接只能使用一次，默认有效期为 15 分钟。可用 `--ttl 30` 改为 30 分钟。`--note` 是可选的设备备注。
+- 链接到期不影响已授权设备。授权记录和未过期链接保存在数据目录的 `devices.json`，服务重启或升级时请保留该目录。升级自旧版时，IP 白名单、私密链接和旧会话全部失效。
+- 授权跟随浏览器配置和站点地址。浏览器 Cookie 有效期为一年，每次打开首页会续期。切换 Wi-Fi 或移动网络无需重新授权。清除 Cookie、更换浏览器、退出无痕模式或更换访问主机后需要新链接。
+- 在控制台「授权」页可查看和撤销设备。撤销当前浏览器后，需重新生成链接才能再次访问。
+- 自签名证书可能触发浏览器警告。需要免证书配置时，使用受浏览器信任且匹配访问地址的 HTTPS 证书。
+
+### 5. systemd 后台托管（推荐）
+
+参考 `deploy/steamauto.service`：
+
+```bash
+sudo cp deploy/steamauto.service /etc/systemd/system/steamauto.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now steamauto
+sudo journalctl -u steamauto -f
+```
+
+### 6. Docker 部署
+
+```bash
+docker build -f deploy/Dockerfile -t steamauto:go .
+docker run -d --name steamauto \
+  -p 8443:8443 \
+  -v $(pwd)/data:/app/data \
+  -e STEAMAUTO_PUBLIC_IP=<你的公网IP> \
+  steamauto:go
+
+docker exec steamauto /app/steamauto auth-link --data-dir /app/data --note "我的手机"
+```
+
+## 常用启动参数与环境变量
+
+| 参数 | 环境变量 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `--listen` | `STEAMAUTO_LISTEN` | `:8443` | HTTPS 监听地址 |
+| `--public-ip` | `STEAMAUTO_PUBLIC_IP` | 自动检测 | 服务器公网 IP（写入证书 SAN 与授权链接） |
+| `--data-dir` | `STEAMAUTO_DATA_DIR` | `data` | 配置、证书、会话、设备授权和日志存储目录 |
+| `--tls-cert` | `STEAMAUTO_TLS_CERT` | 空 | 自定义 TLS 证书路径（留空则自动生成自签名证书） |
+| `--tls-key` | `STEAMAUTO_TLS_KEY` | 空 | 自定义 TLS 私钥路径 |

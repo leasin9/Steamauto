@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Steamauto · Steam + 悠悠有品</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png?v=3">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png?v=3">
+<link rel="manifest" href="/site.webmanifest?v=3">
+<link rel="stylesheet" href="/styles.css?v=1225d">
+</head>
+<body data-mood="overview">
+<!-- Living Organic Top Gemini Aurora (Constantly Morphing Area & Pattern) -->
+<div class="ambient-pulse" aria-hidden="true">
+  <span class="ambient-blob b1"></span>
+  <span class="ambient-blob b2"></span>
+  <span class="ambient-blob b3"></span>
+</div>
+
+<div class="app-shell">
+  <!-- Minimalist Typographic MD3 Navigation Rail (Desktop) -->
+  <aside class="nav-rail" aria-label="主导航">
+    <nav class="rail-nav" data-nav-group="main">
+      <button class="rail-item active" data-tab="overview"><span class="rail-pill">概览</span></button>
+      <button class="rail-item" data-tab="stats"><span class="rail-pill">统计</span></button>
+      <button class="rail-item" data-tab="accounts"><span class="rail-pill">配置</span></button>
+      <button class="rail-item" data-tab="devices"><span class="rail-pill">授权</span></button>
+      <button class="rail-item" data-tab="logs"><span class="rail-pill">日志</span></button>
+    </nav>
+
+    <div class="rail-dots" aria-label="账号连接状态">
+      <button type="button" class="rail-dot-btn" onclick="switchTab('accounts')" aria-label="Steam">
+        <span id="railSteamDot" class="status-dot"></span>
+        <span class="rail-tooltip" role="tooltip">Steam</span>
+      </button>
+      <button type="button" class="rail-dot-btn" onclick="switchTab('accounts', 'uu-login')" aria-label="悠悠有品">
+        <span id="railUUDot" class="status-dot"></span>
+        <span class="rail-tooltip" role="tooltip">悠悠有品</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="main-col">
+    <!-- Gemini Frameless Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-title" onclick="switchTab('overview')" style="cursor:pointer">
+          <img src="/favicon.svg?v=3" alt="" width="28" height="28" style="align-self:center">
+          <strong>Steamauto</strong>
+          <span id="topbarPageTitle">概览</span>
+        </div>
+        <div class="mobile-status-pill" aria-label="账号连接状态">
+          <button type="button" class="mobile-dot-btn" onclick="switchTab('accounts')" aria-label="Steam">
+            <span id="mobileSteamDot" class="status-dot"></span>
+            <span class="mobile-dot-tip">Steam</span>
+          </button>
+          <button type="button" class="mobile-dot-btn" onclick="switchTab('accounts', 'uu-login')" aria-label="悠悠有品">
+            <span id="mobileUUDot" class="status-dot"></span>
+            <span class="mobile-dot-tip">悠悠有品</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-capsule">
+        <span class="device-chip">此浏览器已授权</span>
+        <button class="capsule-btn" id="btnRefreshTop" onclick="refreshAll()">刷新</button>
+        <button class="capsule-btn" id="btnThemeToggle" onclick="toggleTheme()">浅色</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- ==================== TAB 1: OVERVIEW & MONITOR ==================== -->
+      <section id="tab-overview" class="tab-panel">
+        <!-- Frameless Gemini Greeting -->
+        <div class="gemini-hero">
+          <h1 id="heroGreeting">Steamauto 控制台</h1>
+          <div class="hero-subline" id="syncStateText">等待首次同步</div>
+          <div class="hero-chips">
+            <button class="gemini-chip" onclick="triggerSync()">立即同步悠悠数据</button>
+            <button class="gemini-chip" onclick="switchTab('accounts')">账号管理</button>
+          </div>
+        </div>
+
+        <!-- Account Status Tiles -->
+        <div class="account-grid">
+          <div class="account-tile">
+            <div class="account-tile-head">
+              <span class="account-tile-title">Steam</span>
+              <span id="steamBadge" class="badge">未登录</span>
+            </div>
+            <div id="steamSummary" class="account-tile-body">尚未登录 Steam，请前往「配置」登录。</div>
+          </div>
+          <div class="account-tile">
+            <div class="account-tile-head">
+              <span class="account-tile-title">悠悠有品</span>
+              <span id="uuBadge" class="badge">未登录</span>
+            </div>
+            <div id="uuSummary" class="account-tile-body">尚未登录悠悠有品，请前往「配置」登录。</div>
+          </div>
+        </div>
+
+        <div class="section-label">
+          <span>悠悠有品饰品看板</span>
+          <span id="portfolioTotal"></span>
+        </div>
+        <div class="portfolio" aria-label="饰品状态分布" role="group">
+          <div class="portfolio-bar" aria-hidden="true">
+            <span data-state="cooling"></span>
+            <span data-state="pending"></span>
+            <span data-state="listed"></span>
+            <span data-state="rented"></span>
+          </div>
+          <div class="portfolio-legend">
+            <span data-state="cooling">冷却中 <strong>—</strong></span>
+            <span data-state="pending">待上架 <strong>—</strong></span>
+            <span data-state="listed">上架出租中 <strong>—</strong></span>
+            <span data-state="rented">已出租 <strong>—</strong></span>
+          </div>
+        </div>
+
+        <!-- Workers (MD3 Expressive Segmented List) -->
+        <div class="section-label">
+          <span>后台自动化任务</span>
+          <button class="btn sm" onclick="switchTab('accounts', 'account-config')" style="padding:4px 12px">策略设置</button>
+        </div>
+        <div id="workerList" class="md-group"></div>
+      </section>
+
+      <!-- ==================== TAB 2: STATS ==================== -->
+      <section id="tab-stats" class="tab-panel" aria-label="统计" hidden><p>正在读取统计数据…</p></section>
+
+      <!-- ==================== TAB 3: ACCOUNTS & CONFIG ==================== -->
+      <section id="tab-accounts" class="tab-panel" hidden>
+        <div class="settings-heading">
+          <h2>账号管理</h2>
+          <button class="btn sm" onclick="switchTab('accounts', 'account-config')">跳到配置 ↓</button>
+        </div>
+        <div class="section-label">
+          <span>Steam 账号</span>
+          <span id="steamLoginBadge" class="badge">未登录</span>
+        </div>
+        <div class="surface-card">
+          <div class="seg-bar">
+            <div class="seg-control" id="steamLoginTabs">
+              <button data-mode="mafile" class="active" onclick="switchSteamLoginMode('mafile')">导入 maFile</button>
+              <button data-mode="manual" onclick="switchSteamLoginMode('manual')">手动密钥</button>
+            </div>
+          </div>
+
+          <div id="steam-mode-mafile">
+            <div class="field">
+              <label>选择 .maFile 文件</label>
+              <div class="file-drop">
+                <div>
+                  <div style="font-weight:500">点击或拖拽上传 .maFile / .json</div>
+                  <div class="muted" style="font-size:12px" id="maFileSelectedLabel">自动解析账号、令牌密钥与 Session</div>
+                </div>
+                <input type="file" id="st_mafile_file" accept=".maFile,.mafile,.json,application/json" onchange="handleMaFileUpload(event)">
+              </div>
+            </div>
+
+            <div class="field">
+              <label>或直接粘贴 maFile JSON 内容</label>
+              <textarea id="st_mafile_text" placeholder='{"account_name":"...","shared_secret":"...","identity_secret":"..."}' oninput="previewMaFile()"></textarea>
+            </div>
+            <div id="st_mafile_preview" class="code-box" hidden></div>
+
+            <div class="field-grid">
+              <div class="field">
+                <label>Steam 用户名</label>
+                <input type="text" id="st_mf_username" placeholder="自动从 maFile 读取">
+              </div>
+              <div class="field">
+                <label>Steam 密码（含有效 Session 时可留空）</label>
+                <input type="password" id="st_mf_password" placeholder="Steam 登录密码">
+              </div>
+            </div>
+
+            <div class="row">
+              <button class="btn primary" onclick="loginSteamMaFile()">使用 maFile 登录</button>
+              <button class="btn" onclick="refreshSteam()">刷新会话</button>
+              <button class="btn danger" onclick="logoutSteam()">退出登录</button>
+            </div>
+          </div>
+
+          <div id="steam-mode-manual" hidden>
+            <div class="field-grid">
+              <div class="field"><label>Steam 登录用户名</label><input type="text" id="st_username" placeholder="Steam 账号名（非昵称）"></div>
+              <div class="field"><label>Steam 密码</label><input type="password" id="st_password" placeholder="留空表示保持已保存的密码"></div>
+            </div>
+            <div class="field-grid">
+              <div class="field"><label>shared_secret (Base64)</label><input type="password" id="st_shared" placeholder="令牌 shared_secret，留空保持不变"></div>
+              <div class="field"><label>identity_secret (Base64)</label><input type="password" id="st_identity" placeholder="令牌 identity_secret，留空保持不变"></div>
+            </div>
+            <div class="row">
+              <button class="btn primary" onclick="loginSteam()">保存并登录</button>
+              <button class="btn" onclick="refreshSteam()">刷新会话</button>
+              <button class="btn danger" onclick="logoutSteam()">退出登录</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-label" id="uu-login">
+          <span>悠悠有品账号</span>
+          <span id="uuLoginBadge" class="badge">未登录</span>
+        </div>
+        <div class="surface-card">
+          <div class="seg-bar">
+            <div class="seg-control" id="uuLoginTabs">
+              <button data-mode="sms" class="active" onclick="switchUULoginMode('sms')">手机号短信</button>
+              <button data-mode="token" onclick="switchUULoginMode('token')">Token 登录</button>
+            </div>
+          </div>
+
+          <div id="uu-mode-sms">
+            <div class="row" style="align-items:flex-end">
+              <div class="field" style="margin-bottom:0">
+                <label>手机号 (+86)</label>
+                <input type="text" id="uu_phone" placeholder="11 位手机号">
+              </div>
+              <button class="btn primary" onclick="startUUSMS()">发送验证码</button>
+            </div>
+            <div id="uu_sms_step2" style="margin-top:14px" hidden>
+              <div id="uu_sms_tip" class="code-box"></div>
+              <div class="row" id="uu_sms_code_row">
+                <div class="field"><label>短信验证码</label><input type="text" id="uu_code" placeholder="输入收到的 6 位验证码"></div>
+              </div>
+              <div class="row">
+                <button class="btn primary" id="uu_sms_submit_btn" onclick="completeUUSMS()">提交验证并登录</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="uu-mode-token" hidden>
+            <div class="field"><label>UU Token</label><textarea id="uu_token" placeholder="粘贴悠悠有品 Bearer Token（不含 Bearer 前缀）"></textarea></div>
+            <div class="field"><label>Device Token（可选）</label><input type="text" id="uu_dev_token" placeholder="可选，留空即可"></div>
+            <button class="btn primary" onclick="loginUUToken()">使用 Token 登录</button>
+          </div>
+
+          <div style="margin-top:16px">
+            <button class="btn danger sm" onclick="logoutUU()">退出悠悠登录</button>
+          </div>
+        </div>
+
+        <section id="account-config">
+          <div class="settings-heading">
+            <h2>策略与系统配置</h2>
+            <button class="btn sm" onclick="switchTab('accounts')">返回账号 ↑</button>
+          </div>
+          <div class="section-label"><span>悠悠有品自动发货</span></div>
+          <div class="surface-card">
+            <label class="switch-row">
+              <div class="switch-text">
+                <strong>启用自动发货</strong>
+                <span>自动轮询待发货订单并完成 Steam 令牌确认</span>
+              </div>
+              <span class="md-switch"><input type="checkbox" id="cfg_uu_accept_enable"><span class="md-switch-track"><span class="md-switch-thumb"></span></span></span>
+            </label>
+            <div class="field-grid" style="margin-bottom:0">
+              <div class="field"><label>轮询间隔（秒，最小 10）</label><input type="number" id="cfg_uu_accept_interval" min="10"></div>
+            </div>
+          </div>
+
+          <div class="section-label"><span>自动上架出租 &amp; 0CD</span></div>
+          <div class="surface-card">
+            <label class="switch-row">
+              <div class="switch-text">
+                <strong>启用自动上架出租与定时改价</strong>
+                <span>每日定时上架可租库存并周期性跟随市场调价</span>
+              </div>
+              <span class="md-switch"><input type="checkbox" id="cfg_uu_lease_enable"><span class="md-switch-track"><span class="md-switch-thumb"></span></span></span>
+            </label>
+            <div class="field-grid">
+              <div class="field"><label>最长租期（天）</label><input type="number" id="cfg_uu_lease_days"></div>
+              <div class="field"><label>最低过滤价格（元）</label><input type="number" step="0.01" id="cfg_uu_lease_filter_price"></div>
+              <div class="field"><label>每日上架时间 (HH:MM)</label><input type="text" id="cfg_uu_lease_run_time"></div>
+              <div class="field"><label>每日 0CD 时间 (HH:MM)</label><input type="text" id="cfg_uu_lease_zerocd_time"></div>
+              <div class="field"><label>改价轮询间隔（分钟）</label><input type="number" id="cfg_uu_lease_interval"></div>
+              <div class="field"><label>赔付方式 (0非会员 / 7为V1)</label><input type="number" id="cfg_uu_lease_comp"></div>
+              <div class="field"><label>固定比例系数</label><input type="number" step="0.0001" id="cfg_uu_lease_ratio"></div>
+            </div>
+            <label class="switch-row">
+              <div class="switch-text">
+                <strong>按现价固定比例保底定价</strong>
+                <span>防止租金过低，按比例系数设置底价</span>
+              </div>
+              <span class="md-switch"><input type="checkbox" id="cfg_uu_lease_fix_ratio"><span class="md-switch-track"><span class="md-switch-thumb"></span></span></span>
+            </label>
+            <div class="field" style="margin-bottom:0">
+              <label>不参与出租的物品关键词（逗号分隔）</label>
+              <input type="text" id="cfg_uu_lease_filter_name" placeholder="例如：印花集, 蝴蝶刀">
+            </div>
+          </div>
+
+          <div class="section-label"><span>自动上架出售</span></div>
+          <div class="surface-card">
+            <label class="switch-row">
+              <div class="switch-text">
+                <strong>启用自动上架出售与定时改价</strong>
+                <span>按关键词规则自动上架并支持止盈保护与压价</span>
+              </div>
+              <span class="md-switch"><input type="checkbox" id="cfg_uu_sell_enable"><span class="md-switch-track"><span class="md-switch-thumb"></span></span></span>
+            </label>
+            <div class="field-grid">
+              <div class="field"><label>每日上架时间 (HH:MM)</label><input type="text" id="cfg_uu_sell_run_time"></div>
+              <div class="field"><label>改价间隔（分钟）</label><input type="number" id="cfg_uu_sell_interval"></div>
+              <div class="field"><label>最高上架价（0不限）</label><input type="number" step="0.01" id="cfg_uu_sell_max_price"></div>
+              <div class="field"><label>止盈率（如 0.1 = 10%）</label><input type="number" step="0.01" id="cfg_uu_sell_tp_ratio"></div>
+              <div class="field"><label>自动压价阈值（元）</label><input type="number" step="0.01" id="cfg_uu_sell_adj_th"></div>
+            </div>
+            <div class="row" style="margin-bottom:14px">
+              <label class="switch-inline">
+                <span>止盈率保护</span>
+                <span class="md-switch"><input type="checkbox" id="cfg_uu_sell_tp"><span class="md-switch-track"><span class="md-switch-thumb"></span></span></span>
+              </label>
+              <label class="switch-inline">
+                <span>自动压价 (-0.01)</span>
+                <span class="md-switch"><input type="checkbox" id="cfg_uu_sell_adj"><span class="md-switch-track"><span class="md-switch-thumb"></span></span></span>
+              </label>
+            </div>
+            <div class="field-grid" style="margin-bottom:0">
+              <div class="field"><label>允许出售关键词（逗号分隔）</label><input type="text" id="cfg_uu_sell_names" placeholder="例如：AK, A1"></div>
+              <div class="field"><label>黑名单关键词（逗号分隔）</label><input type="text" id="cfg_uu_sell_blacklist"></div>
+            </div>
+          </div>
+
+          <div class="section-label"><span>Steam 礼物报价 &amp; 看板同步</span></div>
+          <div class="surface-card">
+            <label class="switch-row">
+              <div class="switch-text">
+                <strong>自动接受 Steam 礼物报价</strong>
+                <span>自动接收无需己方物品的单向礼物报价</span>
+              </div>
+              <span class="md-switch"><input type="checkbox" id="cfg_steam_gift_enable"><span class="md-switch-track"><span class="md-switch-thumb"></span></span></span>
+            </label>
+            <label class="switch-row">
+              <div class="switch-text">
+                <strong>悠悠看板定时只读同步</strong>
+                <span>定期拉取库存、上架、出租与交易历史快照</span>
+              </div>
+              <span class="md-switch"><input type="checkbox" id="cfg_sync_enable"><span class="md-switch-track"><span class="md-switch-thumb"></span></span></span>
+            </label>
+            <div class="field-grid" style="margin-bottom:0">
+              <div class="field"><label>礼物检查间隔（秒）</label><input type="number" id="cfg_steam_gift_interval"></div>
+              <div class="field"><label>看板同步间隔（秒）</label><input type="number" id="cfg_sync_interval"></div>
+              <div class="field">
+                <label>日志级别</label>
+                <select id="cfg_log_level"><option value="debug">debug</option><option value="info">info</option><option value="warn">warn</option><option value="error">error</option></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-label"><span>网络代理</span></div>
+          <div class="surface-card">
+            <div class="row" style="margin-bottom:14px">
+              <label class="switch-inline">
+                <span>启用 Steam 代理</span>
+                <span class="md-switch"><input type="checkbox" id="cfg_proxy_enable"><span class="md-switch-track"><span class="md-switch-thumb"></span></span></span>
+              </label>
+              <label class="switch-inline">
+                <span>同时代理悠悠</span>
+                <span class="md-switch"><input type="checkbox" id="cfg_proxy_uu"><span class="md-switch-track"><span class="md-switch-thumb"></span></span></span>
+              </label>
+              <label class="switch-inline">
+                <span>忽略 SSL 校验</span>
+                <span class="md-switch"><input type="checkbox" id="cfg_proxy_insecure"><span class="md-switch-track"><span class="md-switch-thumb"></span></span></span>
+              </label>
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label>代理地址</label>
+              <input type="text" id="cfg_proxy_url" placeholder="http://127.0.0.1:7890">
+            </div>
+          </div>
+
+          <div class="section-label"><span>通知推送</span></div>
+          <div class="surface-card">
+            <div class="row" style="margin-bottom:14px">
+              <label class="switch-inline">
+                <span>启用消息通知</span>
+                <span class="md-switch"><input type="checkbox" id="cfg_notify_enable"><span class="md-switch-track"><span class="md-switch-thumb"></span></span></span>
+              </label>
+              <label class="switch-inline">
+                <span>附带 Steam 账号</span>
+                <span class="md-switch"><input type="checkbox" id="cfg_notify_steam_info"><span class="md-switch-track"><span class="md-switch-thumb"></span></span></span>
+              </label>
+            </div>
+            <div class="field-grid">
+              <div class="field"><label>自定义标题</label><input type="text" id="cfg_notify_title"></div>
+              <div class="field"><label>屏蔽词（逗号分隔）</label><input type="text" id="cfg_notify_blacklist"></div>
+              <div class="field"><label>飞书 Webhook</label><input type="text" id="cfg_notify_feishu"></div>
+              <div class="field"><label>钉钉 Webhook</label><input type="text" id="cfg_notify_dingtalk"></div>
+              <div class="field"><label>Telegram Bot Token</label><input type="text" id="cfg_notify_tg_token"></div>
+              <div class="field"><label>Telegram Chat ID</label><input type="text" id="cfg_notify_tg_chat"></div>
+              <div class="field"><label>Server酱 SendKey</label><input type="text" id="cfg_notify_sc"></div>
+              <div class="field"><label>Bark URL</label><input type="text" id="cfg_notify_bark" placeholder="https://api.day.app/your_key"></div>
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label>通用 Webhook URL（逗号分隔）</label>
+              <input type="text" id="cfg_notify_webhooks">
+            </div>
+          </div>
+
+          <div class="config-dock">
+            <span class="muted">保存后立即热重载后台任务</span>
+            <div class="row">
+              <button class="btn sm" onclick="testNotify()">测试通知</button>
+              <button class="btn primary sm" onclick="saveConfig()">保存配置</button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== TAB 4: DEVICES ==================== -->
+      <section id="tab-devices" class="tab-panel" hidden>
+        <div class="section-label"><span>授权新设备</span></div>
+        <div class="surface-card">
+          <p class="muted" style="margin:0">在服务器的 Steamauto 目录运行以下命令，然后在新设备常用的浏览器中打开完整链接。</p>
+          <div class="code-box">./steamauto auth-link --note "我的手机"</div>
+          <p class="muted" style="margin:0">每条链接只能使用一次，默认 15 分钟内有效。授权后可直接访问控制台，换网络或重启服务无需再次授权。更换浏览器或清除 Cookie 后需要新链接。</p>
+        </div>
+
+        <div class="section-label">
+          <span>已授权设备</span>
+          <button class="btn sm" onclick="loadDevices()">刷新列表</button>
+        </div>
+        <div id="deviceList" class="md-group"></div>
+      </section>
+
+      <!-- ==================== TAB 5: LOGS ==================== -->
+      <section id="tab-logs" class="tab-panel" hidden>
+        <div class="section-label">
+          <span>实时运行日志</span>
+          <div class="row">
+            <label class="switch-inline" style="padding:5px 10px;font-size:12px;gap:8px">
+              <span>实时刷新</span>
+              <span class="md-switch" style="width:40px;height:24px"><input type="checkbox" id="logAutoRefresh" checked><span class="md-switch-track"><span class="md-switch-thumb"></span></span></span>
+            </label>
+            <select id="logLevelFilter" class="pill-select" onchange="loadLogs()">
+              <option value="ALL">全部级别</option>
+              <option value="DEBUG">DEBUG</option>
+              <option value="INFO">INFO</option>
+              <option value="WARN">WARN</option>
+              <option value="ERROR">ERROR</option>
+            </select>
+            <button class="btn sm" onclick="loadLogs()">刷新</button>
+          </div>
+        </div>
+        <div class="log-box" id="logBox">加载中...</div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Mobile Floating Pill Bottom Dock (Pure Typographic Pills) -->
+<nav class="bottom-dock" data-nav-group="main" aria-label="底部导航">
+  <button class="dock-item active" data-tab="overview">概览</button>
+  <button class="dock-item" data-tab="stats">统计</button>
+  <button class="dock-item" data-tab="accounts">配置</button>
+  <button class="dock-item" data-tab="devices">授权</button>
+  <button class="dock-item" data-tab="logs">日志</button>
+</nav>
+
+<div id="toast" class="toast" hidden></div>
+<script src="/stats.js?v=1225d"></script>
+<script src="/app.js?v=1225"></script>
+</body>
+</html>

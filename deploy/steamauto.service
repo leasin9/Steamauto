@@ -1,0 +1,15 @@
+[Unit]
+Description=Steamauto Go Service (Steam + UU Youpin)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/steamauto
+ExecStart=/opt/steamauto/steamauto --listen :8443 --data-dir /opt/steamauto/data
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
