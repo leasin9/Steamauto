@@ -1,4 +1,4 @@
-"""Publish a tested master commit to GitHub and a separate SSH source directory."""
+"""Publish a tested main commit to GitHub and a separate SSH source directory."""
 import argparse
 import hashlib
 import os
@@ -10,7 +10,7 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-BRANCH = "refs/heads/master"
+BRANCH = "refs/heads/main"
 # Never copy the developer's .git, working directory, SSH config or runtime data.
 PRIVATE = re.compile(
     r"(^|/)(data|logs|dist|output|\.ssh|\.aws|\.worktrees|\.venv|DEPLOY_LOCAL\.md|"
@@ -49,16 +49,16 @@ def audit(base, rev):
 
 def prepare(repo, rev, url, server_host):
     # Start with an empty template and import only the selected commit's ancestry.
-    run("git", "init", "-q", "--template=", "-b", "master", str(repo))
+    run("git", "init", "-q", "--template=", "-b", "main", str(repo))
     run("git", "-c", "core.logAllRefUpdates=false", "fetch", "-q", "--no-tags",
         "--no-write-fetch-head", "--update-head-ok", ROOT.as_uri(),
         f"{rev}:{BRANCH}", cwd=repo)
     run("git", "read-tree", "--reset", "-u", "HEAD", cwd=repo)
     run("git", "remote", "add", "origin", url, cwd=repo)
-    run("git", "config", "branch.master.remote", "origin", cwd=repo)
-    run("git", "config", "branch.master.merge", BRANCH, cwd=repo)
+    run("git", "config", "branch.main.remote", "origin", cwd=repo)
+    run("git", "config", "branch.main.merge", BRANCH, cwd=repo)
     run("git", "-c", "core.logAllRefUpdates=false", "update-ref",
-        "refs/remotes/origin/master", rev, cwd=repo)
+        "refs/remotes/origin/main", rev, cwd=repo)
     run("git", "fsck", "--full", cwd=repo)
     require(git("rev-parse", "HEAD", cwd=repo) == rev, "仓库版本不匹配")
     # Reject machine-specific strings that generic credential scanners may miss.
@@ -92,11 +92,11 @@ cat > "$stage/repo.tar.gz"
 echo "$2  $stage/repo.tar.gz" | sha256sum -c -
 mkdir "$stage/repo"
 tar -xzf "$stage/repo.tar.gz" --no-same-owner -C "$stage/repo"
-test "$(cat "$stage/repo/.git/refs/heads/master")" = "$1"
+test "$(cat "$stage/repo/.git/refs/heads/main")" = "$1"
 if [ ! -d "releases/$1" ]; then
   mv -T "$stage/repo" "releases/$1"
 fi
-test "$(cat "releases/$1/.git/refs/heads/master")" = "$1"
+test "$(cat "releases/$1/.git/refs/heads/main")" = "$1"
 ln -s "releases/$1" "$stage/current"
 mv -Tf "$stage/current" current
 echo "已同步 /srv/steamauto-source/current  $1"
@@ -113,7 +113,7 @@ def main():
     if not args.check:
         require(re.fullmatch(r"[\w.][\w.@-]*", server), "请配置 steamauto.ssh 或 STEAMAUTO_SSH")
         run("ssh", "-o", "BatchMode=yes", server, "command -v sha256sum tar mktemp >/dev/null")
-    require(git("symbolic-ref", "HEAD") == BRANCH, "请在 master 分支同步")
+    require(git("symbolic-ref", "HEAD") == BRANCH, "请在 main 分支同步")
     require(not git("status", "--porcelain"), "请先检查并提交本次改动")
     url = git("remote", "get-url", "origin")
     require(re.fullmatch(r"(git@github\.com:|https://github\.com/)[\w.-]+/[\w.-]+", url)
