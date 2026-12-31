@@ -1135,10 +1135,15 @@ func asFloat(v any) float64 {
 }
 
 func asBool(v any) bool {
-	if b, ok := v.(bool); ok {
-		return b
+	// UU returns commodityCanLease and commodityCanSell as JSON 0/1.
+	switch value := v.(type) {
+	case bool:
+		return value
+	case float64:
+		return value == 1
+	default:
+		return false
 	}
-	return false
 }
 
 func toMapSlice(raw []any) []map[string]any {
