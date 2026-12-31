@@ -795,21 +795,18 @@ func (c *Client) getChannelLeasedInventory(path string) ([]LeaseAsset, error) {
 	return out, nil
 }
 
-func (c *Client) GetMarketLeasePrice(templateID int64, minPrice, maxPrice float64, cnt int) ([]MarketLeaseItem, error) {
+func (c *Client) GetMarketLeasePage(templateID int64, page int) ([]MarketLeaseItem, bool, error) {
 	c.mu.Lock()
 	uid := c.userID
 	dev := c.deviceToken
 	c.mu.Unlock()
-	if maxPrice == 0 {
-		maxPrice = 20000
-	}
 	res, err := c.CallAPI(http.MethodPost, "/api/homepage/v3/detail/commodity/list/lease", map[string]any{
 		"hasLease":                "true",
 		"haveBuZhangType":         0,
 		"listSortType":            "2",
 		"listType":                30,
 		"mergeFlag":               0,
-		"pageIndex":               1,
+		"pageIndex":               page,
 		"pageSize":                50,
 		"sortType":                "1",
 		"sortTypeKey":             "LEASE_DEFAULT",
@@ -822,33 +819,24 @@ func (c *Client) GetMarketLeasePrice(templateID int64, minPrice, maxPrice float6
 		"Sessionid":               dev,
 	}, false, false)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if responseCode(res) != "0" {
-		return nil, fmt.Errorf("查询出租市场价失败: code=%s", responseCode(res))
+		return nil, false, fmt.Errorf("查询出租市场价失败: code=%s", responseCode(res))
 	}
 	data, _ := res["Data"].(map[string]any)
 	rawList, _ := data["CommodityList"].([]any)
-	if cnt > len(rawList) {
-		cnt = len(rawList)
+	out := make([]MarketLeaseItem, 0, len(rawList))
+	for _, raw := range rawList {
+		m, _ := raw.(map[string]any)
+		out = append(out, MarketLeaseItem{
+			LeaseUnitPrice:     asFloat(m["LeaseUnitPrice"]),
+			LongLeaseUnitPrice: asFloat(m["LongLeaseUnitPrice"]),
+			LeaseDeposit:       asFloat(m["LeaseDeposit"]),
+			CommodityName:      asString(m["CommodityName"]),
+		})
 	}
-	out := make([]MarketLeaseItem, 0, cnt)
-	for i := 0; i < cnt; i++ {
-		m, ok := rawList[i].(map[string]any)
-		if !ok {
-			continue
-		}
-		dep := asFloat(m["LeaseDeposit"])
-		if dep > minPrice && dep < maxPrice {
-			out = append(out, MarketLeaseItem{
-				LeaseUnitPrice:     asFloat(m["LeaseUnitPrice"]),
-				LongLeaseUnitPrice: asFloat(m["LongLeaseUnitPrice"]),
-				LeaseDeposit:       dep,
-				CommodityName:      asString(m["CommodityName"]),
-			})
-		}
-	}
-	return out, nil
+	return out, asBool(data["hasNext"]), nil
 }
 
 func (c *Client) GetMarketSaleList(templateID int64, pageSize int) ([]map[string]any, error) {

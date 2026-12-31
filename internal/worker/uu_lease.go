@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -68,52 +69,82 @@ func (m *Manager) runUUAutoLease(ctx context.Context) {
 	}
 }
 
+const shortSampleSize = 10
+
+// Work in cents so both the drop threshold and the one-cent discount are exact.
+func shortRentCents(prices []int) int {
+	const minDropCents, minDropPercent = 2, 15
+	const minSeen = 3
+	if len(prices) == 0 {
+		return 0
+	}
+	slices.Sort(prices)
+	// Ignore the first two gaps so isolated high quotes cannot set the price.
+	i := max(0, min(len(prices), shortSampleSize)-minSeen)
+	for ; i > 0; i-- {
+		drop := prices[i] - prices[i-1]
+		if drop >= minDropCents && drop*100 >= prices[i]*minDropPercent {
+			break
+		}
+	}
+	return max(1, prices[i]-1)
+}
+
 func (m *Manager) calcLeasePrice(cfg config.UUAutoLeaseConfig, cache map[int64]leasePriceEntry, templateID int64, minPrice, maxPrice float64) (shortP, longP, deposit float64, err error) {
 	if entry, ok := cache[templateID]; ok && time.Since(entry.cachedAt) <= 20*time.Minute {
 		return entry.shortPrice, entry.longPrice, entry.deposit, nil
 	}
-	list, err := m.uu.GetMarketLeasePrice(templateID, minPrice, maxPrice, 15)
-	if err != nil {
-		return 0, 0, 0, err
+	if maxPrice == 0 {
+		maxPrice = 20000
 	}
-	if len(list) == 0 {
-		return 0, 0, 0, nil
-	}
-	var shortList, longList, depList []float64
-	for i, it := range list {
-		if it.LeaseUnitPrice > 0 && i < 10 {
-			shortList = append(shortList, it.LeaseUnitPrice)
-			if it.LeaseDeposit > 0 {
+	var shortList []int
+	var longList, depList []float64
+	var name string
+	// Preserve the original first-page samples for long rentals and deposits.
+	for page := 1; page <= 10; page++ {
+		list, more, err := m.uu.GetMarketLeasePage(templateID, page)
+		if err != nil {
+			return 0, 0, 0, err
+		}
+		eligible := 0
+		for i, it := range list {
+			if !(it.LeaseDeposit > minPrice && it.LeaseDeposit < maxPrice) {
+				continue
+			}
+			cents := int(math.Round(it.LeaseUnitPrice * 100))
+			if cents > 0 {
+				shortList = append(shortList, cents)
+			}
+			if page != 1 || i >= 15 {
+				continue
+			}
+			if eligible == 0 {
+				name = it.CommodityName
+			}
+			if eligible < 10 && it.LeaseUnitPrice > 0 {
 				depList = append(depList, it.LeaseDeposit)
 			}
+			eligible++
+			if it.LongLeaseUnitPrice > 0 {
+				longList = append(longList, it.LongLeaseUnitPrice)
+			}
 		}
-		if it.LongLeaseUnitPrice > 0 {
-			longList = append(longList, it.LongLeaseUnitPrice)
+		if len(depList) == 0 || !more || len(list) == 0 || len(shortList) >= shortSampleSize {
+			break
 		}
 	}
-	if len(shortList) > 0 {
-		shortP = math.Max(mean(shortList)*0.97, math.Max(shortList[0], 0.01))
+	if len(depList) == 0 || len(shortList) == 0 {
+		return 0, 0, 0, nil
 	}
+	shortP = float64(shortRentCents(shortList)) / 100
 	if len(longList) == 0 {
-		if shortP > 0 {
-			longP = math.Max(shortP-0.01, 0.01)
-		}
+		longP = math.Max(shortP-0.01, 0.01)
 	} else {
 		longP = math.Min(shortP*0.98, mean(longList)*0.95)
 		longP = math.Max(longP, math.Max(longList[0], 0.01))
 	}
-	if len(depList) > 0 {
-		minDep := depList[0]
-		for _, d := range depList[1:] {
-			if d < minDep {
-				minDep = d
-			}
-		}
-		deposit = math.Max(mean(depList)*0.98, minDep)
-	}
-	shortP = round2(shortP)
+	deposit = round2(math.Max(mean(depList)*0.98, slices.Min(depList)))
 	longP = math.Min(round2(longP), shortP)
-	deposit = round2(deposit)
 
 	if cfg.EnableFixLeaseRatio && minPrice > 0 {
 		shortP = math.Max(shortP, round2(minPrice*cfg.FixLeaseRatio))
@@ -121,7 +152,7 @@ func (m *Manager) calcLeasePrice(cfg config.UUAutoLeaseConfig, cache map[int64]l
 	}
 	if shortP > 0 {
 		cache[templateID] = leasePriceEntry{
-			name:       list[0].CommodityName,
+			name:       name,
 			shortPrice: shortP,
 			longPrice:  longP,
 			deposit:    deposit,
