@@ -66,6 +66,13 @@ func TestAggregateCoverage(t *testing.T) {
 	if err != nil || p.Own != 1 || p.Rented != 3 || *p.Range != -3327 || *p.Market != 4004 {
 		t.Fatal(p, err)
 	}
+	for _, status := range []string{"客服介入", "客服仲裁", "客服仲裁中"} {
+		orders[2]["orderStatusDesc"] = status
+		got, err := validatedPrices(data, items, inv, orders)
+		if err != nil || got.Rented != 3 {
+			t.Fatalf("%s: prices=%+v err=%v", status, got, err)
+		}
+	}
 	reject := func() {
 		t.Helper()
 		if _, err := validatedPrices(data, items, inv, orders); err == nil {

@@ -45,7 +45,7 @@ func validatedPrices(data map[string]any, rows, inventory, rentals []map[string]
 	seen := map[string]bool{}
 	for _, r := range rentals {
 		switch strVal(r["orderStatusDesc"]) {
-		case "租赁中", "白玩中", "出租中", "归还中":
+		case "租赁中", "白玩中", "出租中", "归还中", "客服介入", "客服仲裁", "客服仲裁中":
 			id := firstNonEmpty(strVal(r["orderNo"]), strVal(r["orderId"]))
 			if id == "" || seen[id] {
 				return nil, errors.New("出租订单标识缺失或重复")
