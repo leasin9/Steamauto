@@ -204,6 +204,15 @@ type DashboardSummary struct {
 	Counts      *PortfolioCounts `json:"counts"`
 }
 
+// CountsAsRented includes unsettled returns and disputes for asset counts only.
+func CountsAsRented(status string) bool {
+	switch status {
+	case "租赁中", "白玩中", "出租中", "归还中", "客服介入", "客服仲裁", "客服仲裁中", "仲裁中":
+		return true
+	}
+	return false
+}
+
 // Summary uses current snapshots only, without copying or sorting order history.
 func (s *MonitorStore) Summary() DashboardSummary {
 	s.mu.RLock()
@@ -228,11 +237,8 @@ func (s *MonitorStore) Summary() DashboardSummary {
 	}
 	var counts PortfolioCounts
 	for _, row := range snaps["出租"] {
-		switch row.Status {
-		case "租赁中", "白玩中", "出租中":
-			if claim(row) {
-				counts.Rented++
-			}
+		if CountsAsRented(row.Status) && claim(row) {
+			counts.Rented++
 		}
 	}
 	for _, kind := range []string{"待租", "零CD"} {

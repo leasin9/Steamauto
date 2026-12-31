@@ -42,9 +42,15 @@ func TestPortfolioSummary(t *testing.T) {
 		map[string]any{"steamAssetId": "2", "orderStatusDesc": "已完成"},
 		map[string]any{"orderStatusDesc": "白玩中"},
 		map[string]any{"orderStatusDesc": "出租中"},
+		map[string]any{"orderStatusDesc": "归还中", "steamAssetId": "7"},
+		map[string]any{"orderStatusDesc": "客服介入", "steamAssetId": "7"},
+		map[string]any{"orderStatusDesc": "客服介入"},
+		map[string]any{"orderStatusDesc": "客服仲裁"},
+		map[string]any{"orderStatusDesc": "客服仲裁中"},
+		map[string]any{"orderStatusDesc": "仲裁中"},
 	)
 
-	want := store.PortfolioCounts{Cooling: 1, Pending: 1, Listed: 1, Rented: 3}
+	want := store.PortfolioCounts{Cooling: 1, Pending: 1, Listed: 1, Rented: 8}
 	if got := monitor.Summary().Counts; got == nil || *got != want {
 		t.Fatalf("counts = %+v, want %+v", got, want)
 	}
