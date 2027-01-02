@@ -204,10 +204,10 @@ type DashboardSummary struct {
 	Counts      *PortfolioCounts `json:"counts"`
 }
 
-// CountsAsRented includes unsettled returns and disputes for asset counts only.
+// CountsAsRented includes pending transfers, returns and disputes for asset counts only.
 func CountsAsRented(status string) bool {
 	switch status {
-	case "租赁中", "白玩中", "出租中", "归还中", "客服介入", "客服仲裁", "客服仲裁中", "仲裁中":
+	case "租赁中", "白玩中", "出租中", "转交中", "归还中", "客服介入", "客服仲裁", "客服仲裁中", "仲裁中":
 		return true
 	}
 	return false

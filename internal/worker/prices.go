@@ -2,6 +2,7 @@ package worker
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -59,6 +60,8 @@ func validatedPrices(data map[string]any, rows, inventory, rentals []map[string]
 		}
 	}
 	p := normalizePrices(data, rows)
+	// A template may span several groups. Report cumulative platform counts.
+	reported := map[string]int{}
 	var sum int64
 	for i, r := range rows {
 		item := &p.Items[i]
@@ -78,10 +81,18 @@ func validatedPrices(data map[string]any, rows, inventory, rentals []map[string]
 			delete(stock, id)
 		}
 		hash := strVal(r["templateHashName"])
-		if active[hash] < rented {
-			return nil, errors.New("出租款式或件数与订单不符")
+		reported[hash] += rented
+		if active[hash] < reported[hash] {
+			statuses := map[string]int{}
+			for _, order := range rentals {
+				ci, _ := order["commodityInfo"].(map[string]any)
+				if strVal(ci["commodityHashName"]) == hash {
+					statuses[strVal(order["orderStatusDesc"])]++
+				}
+			}
+			return nil, fmt.Errorf("出租款式或件数与订单不符：款式 %q，订单 %d，平台 %d，状态 %v",
+				hash, active[hash], reported[hash], statuses)
 		}
-		active[hash] -= rented
 		item.Own, item.Rented = own, rented
 		p.Own += own
 		p.Rented += rented
